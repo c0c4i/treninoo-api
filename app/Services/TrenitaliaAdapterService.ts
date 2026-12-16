@@ -3,9 +3,9 @@ import Logger from '@ioc:Adonis/Core/Logger'
 import axios from 'axios'
 import type { StationDTO, PaginatedSolutionsDTO } from '../../contracts/adapter'
 
-// Backstop above the adapter's own limits: a solutions request can chain three
-// SOAP calls of up to 15s each (search, catalogs, searchBase).
-const ADAPTER_TIMEOUT_MS = 45000
+// Kept short on purpose: a slow adapter falls back to LeFrecce scraping rather than
+// keeping the user waiting through its full SOAP chain (search, catalogs, searchBase).
+const ADAPTER_TIMEOUT_MS = 15000
 
 export interface GetSolutionsParams {
   departureStation: string

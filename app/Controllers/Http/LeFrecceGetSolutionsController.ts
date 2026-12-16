@@ -1,5 +1,6 @@
 import GetSolutionValidator from 'App/Validators/GetSolutionValidator'
 import axios from 'axios'
+import Logger from '@ioc:Adonis/Core/Logger'
 import { Solution } from '../../../model/Solution'
 import { Station } from '../../../model/Station'
 import { findStationByName } from '../../../utils/station'
@@ -17,22 +18,33 @@ export default class LeFrecceGetSolutionsController {
 
     try {
       if (this.adapterService.isEnabled()) {
-        const data = await this.adapterService.getSolutions({
-          departureStation: payload.departureStation,
-          arrivalStation: payload.arrivalStation,
-          date: payload.date.toString().slice(0, -6),
-          onlyFrecce: payload.onlyFrecce,
-          onlyRegional: payload.onlyRegional,
-          onlyIntercity: payload.onlyIntercity,
-          noChanges: payload.noChanges,
-          offset: payload.offset,
-          limit: 10, // match the LeFrecce path's page size (adapter defaults to 5)
-        })
-        const solutions = data.solutions.map((dto) => Solution.fromAdapter(dto))
-        return response.send({
-          total: solutions.length,
-          solutions,
-        })
+        // Trenitalia's gateway can fail (outage, IP no longer whitelisted).
+        // Station ids are PICO LocationIds on both paths, so LeFrecce scraping
+        // can serve the same request instead of returning a 500.
+        try {
+          const data = await this.adapterService.getSolutions({
+            departureStation: payload.departureStation,
+            arrivalStation: payload.arrivalStation,
+            date: payload.date.toString().slice(0, -6),
+            onlyFrecce: payload.onlyFrecce,
+            onlyRegional: payload.onlyRegional,
+            onlyIntercity: payload.onlyIntercity,
+            noChanges: payload.noChanges,
+            offset: payload.offset,
+            limit: 10, // match the LeFrecce path's page size (adapter defaults to 5)
+          })
+          const solutions = data.solutions.map((dto) => Solution.fromAdapter(dto))
+          return response.send({
+            total: solutions.length,
+            solutions,
+          })
+        } catch (error) {
+          // Status only: the adapter's address must not reach the logs
+          Logger.warn(
+            { status: error?.response?.status, code: error?.code },
+            'adapter solutions failed, falling back to LeFrecce'
+          )
+        }
       }
 
       const { token, cookie } = await this.leFrecceService.getToken()
