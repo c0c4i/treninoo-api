@@ -17,7 +17,7 @@ class Strike {
     return new Strike({
       startDate: body['data_inizio'].split('/').reverse().join('-'),
       endDate: body['data_fine'].split('/').reverse().join('-'),
-      category: body['categoria_interessata'],
+      category: body['categoria'],
       description: body['modalità'],
       where: body['rilevanza'] === 'Nazionale' ? body['rilevanza'] : body['regione'],
     })

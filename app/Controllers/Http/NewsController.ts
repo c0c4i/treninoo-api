@@ -64,7 +64,7 @@ export default class NewsController {
   }
 
   private async fetchStrikes(): Promise<Strike[]> {
-    const response = await axios.get('https://scioperi.mit.gov.it/mit2/public/scioperi/rss')
+    const response = await axios.get('https://scioperi.mit.gov.it/feed')
     const xml = response.data
 
     const parsed = await parseStringPromise(xml, {
@@ -95,26 +95,17 @@ export default class NewsController {
         }
       })
 
-      // Extract from description (HTML with <br/>)
-      const descParts = description
-        .replace('<![CDATA[', '')
-        .replace(']]>', '')
-        .split(/<br\s*\/?>/i)
-
-      for (const part of descParts) {
+      // Extract from description ("Key: value" per line)
+      for (const part of description.split(/\r?\n|<br\s*\/?>/i)) {
         const [key, ...rest] = part.split(':')
         const value = rest.join(':').trim()
-        if (key && value) {
-          const k = key.toLowerCase().replace(/\s+/g, '_')
+        if (key.trim() && value) {
+          const k = key.trim().toLowerCase().replace(/\s+/g, '_')
           data[k] = value
         }
       }
 
-      if (data['settore'] != 'Ferroviario') {
-        if (data['modalità'].search(new RegExp('ferroviario', 'i')) == -1) {
-          continue
-        }
-      }
+      if (!this.isRailStrike(data)) continue
 
       const strike = Strike.fromFeed(data)
 
@@ -122,5 +113,14 @@ export default class NewsController {
     }
 
     return strikes
+  }
+
+  // Ferroviario/Generale always stop trains; Plurisettoriale and TPL (e.g. FS Sud Est)
+  // only when railway staff are involved. "Appalti ferroviari" (cleaning, catering) is skipped.
+  private isRailStrike(data: Record<string, string>): boolean {
+    const sector = data['settore']
+    if (sector === 'Ferroviario' || sector === 'Generale') return true
+    if (sector !== 'Plurisettoriale' && sector !== 'Trasporto pubblico locale') return false
+    return /ferroviari/i.test(`${data['modalità'] ?? ''} ${data['categoria'] ?? ''}`)
   }
 }
