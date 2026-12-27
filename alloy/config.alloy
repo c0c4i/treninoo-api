@@ -1,4 +1,4 @@
-// Ships treninoo-api container logs to Grafana Cloud Loki.
+// Ships treninoo-api and treninoo-adapter container logs to Grafana Cloud Loki.
 // Credentials come from the environment: GRAFANA_LOKI_URL, GRAFANA_LOKI_USER, GRAFANA_LOKI_TOKEN.
 
 discovery.docker "containers" {
@@ -8,7 +8,7 @@ discovery.docker "containers" {
   // the `container` label tells them apart.
   filter {
     name   = "name"
-    values = ["treninoo-api"]
+    values = ["treninoo-api", "treninoo-adapter"]
   }
 }
 

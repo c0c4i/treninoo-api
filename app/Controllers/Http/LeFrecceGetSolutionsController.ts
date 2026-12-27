@@ -39,9 +39,15 @@ export default class LeFrecceGetSolutionsController {
             solutions,
           })
         } catch (error) {
-          // Status only: the adapter's address must not reach the logs
+          // Never log error.message: it can contain the adapter's address.
+          // `reason` is the adapter's own validation message, sent only on 4xx.
           Logger.warn(
-            { status: error?.response?.status, code: error?.code },
+            {
+              status: error?.response?.status,
+              code: error?.code,
+              reason: error?.response?.data?.message,
+              search: payload,
+            },
             'adapter solutions failed, falling back to LeFrecce'
           )
         }
@@ -113,7 +119,16 @@ export default class LeFrecceGetSolutionsController {
         })
       }
 
-      console.error(error)
+      // Stack only: the raw axios error also carries the CSRF token and cookie
+      Logger.error(
+        {
+          status: error?.response?.status,
+          code: error?.code,
+          err: error?.stack,
+          search: payload,
+        },
+        'lefrecce solutions failed'
+      )
 
       response.status(500).send({
         message: 'Internal server error',

@@ -1,4 +1,5 @@
 import axios from 'axios'
+import Logger from '@ioc:Adonis/Core/Logger'
 import { Station } from '../../../model/Station'
 import Database from '@ioc:Adonis/Lucid/Database'
 import TrenitaliaAdapterService from 'App/Services/TrenitaliaAdapterService'
@@ -44,8 +45,17 @@ export default class LeFrecceStationController {
         stations,
       })
     } catch (error) {
-      // Never forward error.message: it can contain the adapter's address
-      console.error(error)
+      // Never log or forward a raw axios error: it carries the adapter's address and x-api-key
+      Logger.error(
+        {
+          status: error?.response?.status,
+          code: error?.code,
+          reason: error?.response?.data?.message,
+          err: axios.isAxiosError(error) ? undefined : error?.stack,
+          word,
+        },
+        'station autocomplete failed'
+      )
 
       return response.status(500).send({
         message: 'Internal server error',
