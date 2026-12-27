@@ -3,7 +3,7 @@ import axios from 'axios'
 import Logger from '@ioc:Adonis/Core/Logger'
 import { Solution } from '../../../model/Solution'
 import { Station } from '../../../model/Station'
-import { findStationByName } from '../../../utils/station'
+import { findStationByName, toLeFrecceStationCode } from '../../../utils/station'
 import LeFrecceService from 'App/Services/LeFrecceService'
 import TrenitaliaAdapterService from 'App/Services/TrenitaliaAdapterService'
 
@@ -17,6 +17,9 @@ export default class LeFrecceGetSolutionsController {
     const url = `https://www.lefrecce.it/Channels.Website.BFF.WEB/website/ticket/solutions`
 
     try {
+      payload.departureStation = await toLeFrecceStationCode(payload.departureStation)
+      payload.arrivalStation = await toLeFrecceStationCode(payload.arrivalStation)
+
       if (this.adapterService.isEnabled()) {
         // Trenitalia's gateway can fail (outage, IP no longer whitelisted).
         // Station ids are PICO LocationIds on both paths, so LeFrecce scraping
