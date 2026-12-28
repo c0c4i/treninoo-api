@@ -2,28 +2,18 @@ import { vtGet, VT_TTL } from 'App/Services/ViaggiaTrenoClient'
 import { StationTrain } from '../../../model/StationTrain'
 import Env from '@ioc:Adonis/Core/Env'
 import Database from '@ioc:Adonis/Lucid/Database'
+import { stationBoardQuery } from '../../../utils/stationBoard'
 
 export default class ViaggioTrenoStationController {
   public async status({ request, response, lefrecceStationCode }) {
-    // Get last word from the URL
-    const type = request.url().split('/').pop()
-
-    // Set type for ViaggioTreno
-    // If `type` == 'departure', then `type` == 'partenze'
-    // If `type` == 'arrival', then `type` == 'arrivi'
-    const typeViaggioTreno = type === 'departure' ? 'partenze' : 'arrivi'
-
     const id = lefrecceStationCode ?? request.param('id')
-    let date = new Date()
-    date.setSeconds(0)
+    const board = stationBoardQuery(request.url(), id, request.input('date'), request.input('time'))
+    if (!board) {
+      return response.status(400).send({ error: 'Use date=YYYY-MM-DD and time=HH:mm together' })
+    }
 
-    // Set timezone to Rome (GMT+2), but handle the hour changes
-    date.setHours(date.getHours() + 2)
-
-    let url = Env.get('BASE_URL') + `/${typeViaggioTreno}/${id}/${date.toUTCString()}`
-    url += '+0200'
-    url = encodeURI(url)
-    const data = await vtGet(url, VT_TTL.realtime, `${typeViaggioTreno}/${id}`)
+    const url = encodeURI(Env.get('BASE_URL') + `/${board.direction}/${id}/${board.dateSegment}`)
+    const data = await vtGet(url, VT_TTL.realtime, board.cacheKey)
 
     if (!Array.isArray(data)) return response.status(404).send({ error: 'Not found' })
 

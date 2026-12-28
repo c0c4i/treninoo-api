@@ -197,3 +197,16 @@ Nessuno ma se volete aiutare siete i benvenuti, scrivetemi pure una [email](mail
 ## Copyright and License
 
 Copyright 2025 Samuele Besoli. Code released under the MIT license.
+
+### Quadri stazione con data e ora
+
+Gli endpoint `GET /stations/:id/arrival` e `GET /stations/:id/departure`
+(e le corrispondenti varianti `/lefrecce/stations/...`) accettano i parametri
+opzionali `date=YYYY-MM-DD` e `time=HH:mm` insieme, interpretati nel fuso
+Europe/Rome. Se entrambi sono omessi, restituiscono il quadro corrente.
+Parametri incompleti o non validi restituiscono HTTP 400.
+
+Esempio: `GET /stations/S05701/departure?date=2026-05-14&time=18:00`.
+I quadri con date e orari diversi mantengono chiavi cache separate.
+
+Test mirati: `node --test --require ts-node/register/transpile-only tests/stationBoard.test.ts`.
