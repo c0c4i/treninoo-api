@@ -18,7 +18,10 @@ export default class DepartureStationController {
       stations.push(Station.fromDeparture(line))
     })
 
-    const is_italo = await checkItaloTrainCode(id)
+    // Italo numbers are 81xx, 89xx and 99xx. Also ask when Trenitalia doesn't know the train,
+    // so new Italo ranges keep working. Asking for every search meant ~69k useless calls a day.
+    const mayBeItalo = /^(81|89|99)\d{2}$/.test(id) || stations.length === 0
+    const is_italo = mayBeItalo && (await checkItaloTrainCode(id))
 
     response.send({
       url: url,
